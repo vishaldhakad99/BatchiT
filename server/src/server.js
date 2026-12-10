@@ -14,6 +14,7 @@ const errorHandler = require('./middleware/error.middleware');
 const { apiLimiter } = require('./middleware/rateLimiter.middleware');
 const { uploadsDir } = require('./middleware/upload.middleware');
 const { initSocket } = require('./sockets/socket');
+const { startKeepAlive, stopKeepAlive } = require('./services/keepAlive.service');
 
 const app = express();
 const server = http.createServer(app);
@@ -86,6 +87,7 @@ const registerProcessHandlers = () => {
 
   const gracefulShutdown = async (signal) => {
     logger.info(`${signal} received. Closing BatchiT server gracefully...`);
+    stopKeepAlive();
     io.close();
     server.close(async () => {
       try {
@@ -122,6 +124,7 @@ const startServer = async () => {
   server.listen(config.port, '0.0.0.0', () => {
     logger.info(`⚡ BatchiT Server running on 0.0.0.0:${config.port} in ${config.nodeEnv} mode`);
     logger.info(`🚀 API Endpoint: http://localhost:${config.port}/api`);
+    startKeepAlive();
   });
 
   await connectDB();

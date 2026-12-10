@@ -6,6 +6,7 @@ const config = {
   mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/batchit',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   serverUrl: process.env.SERVER_URL || 'http://localhost:5000',
+  keepAliveUrl: process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL || '',
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || 'batchit_default_access_secret_for_dev_mode_only_12345',
     refreshSecret: process.env.JWT_REFRESH_SECRET || 'batchit_default_refresh_secret_for_dev_mode_only_12345',

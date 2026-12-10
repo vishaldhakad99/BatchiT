@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { getDbStatus } = require('../config/db');
 
 const authRoutes = require('./auth.routes');
 const userRoutes = require('./user.routes');
@@ -16,10 +17,19 @@ const deviceRoutes = require('./device.routes');
 const reportRoutes = require('./report.routes');
 const mediaRoutes = require('./media.routes');
 
+router.get('/ping', (req, res) => {
+  res.status(200).json({
+    ok: true,
+    timestamp: Date.now()
+  });
+});
+
 router.get('/health', (req, res) => {
   res.status(200).json({
     status: 'ok',
     service: 'BatchiT API',
+    uptime: Math.floor(process.uptime()),
+    database: getDbStatus(),
     timestamp: new Date().toISOString()
   });
 });
