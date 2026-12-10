@@ -102,11 +102,20 @@ export const SocketProvider = ({ children }) => {
 
     const newSocket = io(getSocketUrl(), {
       auth: { token },
-      transports: ['websocket', 'polling']
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 2000,
+      reconnectionDelayMax: 10000,
+      timeout: 20000
     });
 
     newSocket.on('connect', () => {
       console.log('⚡ Connected to BatchiT real-time network');
+    });
+
+    newSocket.on('connect_error', (err) => {
+      console.warn('Socket connection retrying:', err.message);
     });
 
     newSocket.on('user_online', ({ userId }) => {

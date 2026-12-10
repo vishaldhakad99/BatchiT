@@ -84,11 +84,23 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Response interceptor to handle token refresh on 401
+// Response interceptor to handle transient cold-start retries and token refresh on 401
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    if (!originalRequest) {
+      return Promise.reject(error);
+    }
+
+    // Retry once on transient network drop or Render 502/503 cold-start wake-up for idempotent GET requests
+    const status = error.response?.status;
+    const isTransient = !error.response || status === 502 || status === 503 || status === 504;
+    if (isTransient && originalRequest.method === 'get' && !originalRequest._networkRetry) {
+      originalRequest._networkRetry = true;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      return api(originalRequest);
+    }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (originalRequest.url === '/auth/login' || originalRequest.url === '/auth/refresh') {
