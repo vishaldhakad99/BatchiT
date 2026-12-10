@@ -41,11 +41,20 @@ describe('BatchiT API Integration Tests', () => {
     if (conversationId) await Conversation.findByIdAndDelete(conversationId);
   });
 
-  it('Health Check returns ok status', async () => {
+  it('Health Check returns ok status and DB state', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
     expect(res.body.service).toBe('BatchiT API');
+    expect(typeof res.body.uptime).toBe('number');
+    expect(res.body.database).toBe('connected');
+  });
+
+  it('Ping endpoint returns ok immediately', async () => {
+    const res = await request(app).get('/api/ping');
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
+    expect(res.body.timestamp).toBeDefined();
   });
 
   it('Registers User 1 with validation and secure tokens', async () => {
@@ -191,5 +200,15 @@ describe('BatchiT API Integration Tests', () => {
     expect(feedRes.status).toBe(200);
     expect(feedRes.body.success).toBe(true);
     expect(feedRes.body.data.length).toBeGreaterThan(0);
+  });
+
+  it('Handles malformed JSON payloads gracefully with 400', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"identifier": "broken"');
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
   });
 });
