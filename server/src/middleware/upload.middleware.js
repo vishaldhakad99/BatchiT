@@ -4,14 +4,24 @@ const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 const config = require('../config/env');
 
-const uploadsDir = path.resolve(__dirname, '../../uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
+const uploadsDir = path.resolve(__dirname, '../..', config.media.storageDir);
+
+const ensureUploadsDir = () => {
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+  return uploadsDir;
+};
+
+ensureUploadsDir();
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, uploadsDir);
+    try {
+      cb(null, ensureUploadsDir());
+    } catch (err) {
+      cb(err);
+    }
   },
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
@@ -53,3 +63,5 @@ const upload = multer({
 });
 
 module.exports = upload;
+module.exports.uploadsDir = uploadsDir;
+module.exports.ensureUploadsDir = ensureUploadsDir;

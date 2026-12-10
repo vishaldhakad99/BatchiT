@@ -2,10 +2,19 @@ const logger = require('../config/logger');
 const config = require('../config/env');
 
 const errorHandler = (err, req, res, next) => {
-  let error = { ...err };
-  error.message = err.message;
+  if (res.headersSent) {
+    return next(err);
+  }
 
   logger.error(`${req.method} ${req.originalUrl} - ${err.message}`);
+
+  // Malformed JSON request body
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid JSON payload in request body.'
+    });
+  }
 
   // Mongoose Bad ObjectId
   if (err.name === 'CastError') {
@@ -15,17 +24,26 @@ const errorHandler = (err, req, res, next) => {
 
   // Mongoose Duplicate Key Error
   if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
+    const field = err.keyValue ? Object.keys(err.keyValue)[0] : 'field';
     const message = `An account with this ${field} already exists.`;
     return res.status(409).json({ success: false, message });
   }
 
   // Mongoose Validation Error
   if (err.name === 'ValidationError') {
-    const message = Object.values(err.errors)
+    const message = Object.values(err.errors || {})
       .map((val) => val.message)
       .join(', ');
-    return res.status(400).json({ success: false, message });
+    return res.status(400).json({ success: false, message: message || 'Validation failed.' });
+  }
+
+  // JWT Errors
+  if (err.name === 'JsonWebTokenError') {
+    return res.status(401).json({ success: false, message: 'Invalid authentication token.' });
+  }
+
+  if (err.name === 'TokenExpiredError') {
+    return res.status(401).json({ success: false, message: 'Session token has expired.' });
   }
 
   // Multer Error (File Uploads)
@@ -39,10 +57,10 @@ const errorHandler = (err, req, res, next) => {
     return res.status(400).json({ success: false, message: err.message });
   }
 
-  const statusCode = error.statusCode || res.statusCode !== 200 ? res.statusCode : 500;
-  res.status(statusCode).json({
+  const statusCode = err.statusCode || (res.statusCode && res.statusCode !== 200 ? res.statusCode : 500);
+  return res.status(statusCode).json({
     success: false,
-    message: error.message || 'Internal Server Error',
+    message: err.message || 'Internal Server Error',
     stack: config.nodeEnv === 'development' ? err.stack : undefined
   });
 };
